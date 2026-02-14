@@ -7,7 +7,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        popup: resolve(__dirname, 'index.html'),
+        popup: resolve(__dirname, 'src/popup/index.html'),
+        dashboard: resolve(__dirname, 'src/dashboard/index.html'),
         content: resolve(__dirname, 'src/content/index.tsx'),
         background: resolve(__dirname, 'src/background/index.ts'),
       },
