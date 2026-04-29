@@ -7,15 +7,8 @@ chrome.action.onClicked.addListener((tab) => {
 // Create context menu
 chrome.runtime.onInstalled.addListener(() => {
     chrome.contextMenus.create({
-        id: "readfast-root",
-        title: "ReadFast",
-        contexts: ["selection"],
-    });
-
-    chrome.contextMenus.create({
         id: "readfast-read-selection",
-        parentId: "readfast-root",
-        title: "Read selected text",
+        title: "ReadFast: Read selected text",
         contexts: ["selection"],
     });
 });
