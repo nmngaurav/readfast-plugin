@@ -48,7 +48,7 @@ function App() {
                     <img
                         src={BRAND_LOGO_DATA_URI}
                         alt="ReadFast"
-                        className="w-8 h-8 rounded-lg object-cover"
+                        className="w-8 h-8 rounded-md object-cover"
                     />
                     <div>
                         <h1 className="text-white font-semibold text-base leading-tight tracking-tight">ReadFast</h1>

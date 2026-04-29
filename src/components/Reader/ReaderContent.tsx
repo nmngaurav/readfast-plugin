@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { RSVPChunk, ReaderConfig, Article } from '../../types';
@@ -30,6 +30,32 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
     onNextSentence,
 }) => {
     const dark = isDark(config.theme);
+    const guidedContainerRef = useRef<HTMLDivElement | null>(null);
+    const guidedCursorRef = useRef<HTMLSpanElement | null>(null);
+
+    useEffect(() => {
+        if (config.mode !== 'guided') return;
+
+        const container = guidedContainerRef.current;
+        const cursor = guidedCursorRef.current;
+        if (!container || !cursor) return;
+
+        const containerRect = container.getBoundingClientRect();
+        const cursorRect = cursor.getBoundingClientRect();
+
+        const lowerThreshold = containerRect.top + containerRect.height * 0.72;
+        const upperThreshold = containerRect.top + containerRect.height * 0.28;
+
+        // Keep the guided cursor in a comfortable reading band.
+        if (cursorRect.bottom > lowerThreshold || cursorRect.top < upperThreshold) {
+            const offsetTop = cursor.offsetTop - container.clientHeight * 0.35;
+            container.scrollTo({
+                top: Math.max(0, offsetTop),
+                behavior: 'smooth',
+            });
+        }
+    }, [charPosition, config.mode]);
+
     const progress =
         config.mode === 'rsvp' && chunks.length > 0
             ? (currentChunkIndex / chunks.length) * 100
@@ -42,7 +68,7 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
     const progressBar = (
         <div className={`h-0.5 w-full ${dark ? 'bg-white/10' : 'bg-slate-100'}`}>
             <motion.div
-                className="h-full bg-blue-500"
+                className={`h-full ${dark ? 'bg-white/80' : 'bg-slate-800'}`}
                 animate={{ width: `${progress}%` }}
                 transition={{ ease: 'linear', duration: 0.15 }}
             />
@@ -112,11 +138,11 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 1.02 }}
                             transition={{ duration: 0.15 }}
-                            className="max-w-2xl w-full text-center"
+                            className="max-w-2xl w-full text-center max-h-[46vh] overflow-y-auto px-2"
                         >
                             <p
                                 className="font-medium leading-relaxed"
-                                style={{ fontSize: config.fontSize * 1.3 }}
+                                style={{ fontSize: Math.min(config.fontSize * 1.2, 42) }}
                             >
                                 {TextTransformer.transform(sentence, config.fontStyle)}
                             </p>
@@ -150,7 +176,7 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
                             disabled={atEnd}
                             className={`p-3 rounded-full transition-all disabled:opacity-25 ${dark
                                 ? 'bg-white/15 hover:bg-white/25 text-white'
-                                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20'
+                                : 'bg-slate-900 hover:bg-slate-800 text-white shadow-md shadow-slate-900/20'
                                 }`}
                             title="Next (→)"
                         >
@@ -189,7 +215,7 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
             {progressBar}
-            <div className="flex-1 overflow-y-auto">
+            <div ref={guidedContainerRef} className="flex-1 overflow-y-auto">
                 <div className="max-w-2xl mx-auto px-8 py-10">
                     <p
                         className="leading-relaxed whitespace-pre-wrap"
@@ -201,6 +227,11 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
                                 config.fontStyle
                             )}
                         </span>
+                        <span
+                            ref={guidedCursorRef}
+                            aria-hidden="true"
+                            className="inline-block w-px h-[1em] align-middle opacity-0"
+                        />
                         <span className={dark ? 'text-white/20' : 'text-slate-300'}>
                             {TextTransformer.transform(
                                 article?.textContent.slice(charPosition) || '',

@@ -25,6 +25,12 @@ const MODE_TABS: { id: ReaderMode; label: string; Icon: React.FC<{ className?: s
     { id: 'chunk', label: 'Chunk', Icon: Layers },
 ];
 
+const FONT_CLASS_MAP = {
+    sans: 'font-sans',
+    serif: 'font-serif',
+    mono: 'font-mono',
+} as const;
+
 export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initialConfig }) => {
     const [isPlaying, setIsPlaying] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
@@ -125,6 +131,22 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
         setConfig(prev => ({ ...prev, ttsEnabled: false }));
     }, []);
 
+    const buildRSVPChunks = useCallback((text: string) => {
+        if (config.rsvpMode === 'line') {
+            return RSVPChunkingService.chunkIntoLines(text, {
+                width: window.innerWidth,
+                height: window.innerHeight,
+                fontSize: config.fontSize,
+            });
+        }
+
+        if (config.rsvpMode === 'word') {
+            return RSVPChunkingService.chunkIntoWords(text);
+        }
+
+        return RSVPChunkingService.chunkIntoPhrases(text);
+    }, [config.rsvpMode, config.fontSize]);
+
     // ── Preparation: build chunks when article/mode changes ──
     useEffect(() => {
         if (!isOpen || !article) {
@@ -137,7 +159,7 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
     const prepareReader = (text: string) => {
         const { mode } = config;
         if (mode === 'rsvp') {
-            setChunks(RSVPChunkingService.chunkIntoPhrases(text));
+            setChunks(buildRSVPChunks(text));
             setCurrentChunkIndex(0);
         } else if (mode === 'chunk') {
             setChunkSentences(RSVPChunkingService.chunkBySentence(text));
@@ -148,22 +170,20 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
         setIsPlaying(mode !== 'scroll');
     };
 
-    // Re-prepare when mode changes
+    // Re-prepare when mode or RSVP style changes
     useEffect(() => {
         if (!article || !isOpen) return;
         const text = article.textContent || article.content;
         if (config.mode === 'rsvp') {
-            if (chunks.length === 0) {
-                setChunks(RSVPChunkingService.chunkIntoPhrases(text));
-                setCurrentChunkIndex(0);
-            }
+            setChunks(buildRSVPChunks(text));
+            setCurrentChunkIndex(0);
         } else if (config.mode === 'chunk') {
             if (chunkSentences.length === 0) {
                 setChunkSentences(RSVPChunkingService.chunkBySentence(text));
                 setCurrentSentenceIdx(0);
             }
         }
-    }, [config.mode]);
+    }, [config.mode, config.rsvpMode, config.fontSize, article, isOpen, buildRSVPChunks]);
 
     // ── RSVP timer ──
     useEffect(() => {
@@ -281,13 +301,13 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className={`fixed inset-0 z-[99999] flex flex-col font-${config.font} ${getThemeClasses()}`}
+                    className={`fixed inset-0 z-[99999] flex flex-col ${FONT_CLASS_MAP[config.font]} ${getThemeClasses()}`}
                     style={{ fontSize: config.fontSize, lineHeight: config.lineHeight }}
                 >
                     {/* ── Top bar ── */}
                     <div className={`flex items-center gap-3 px-5 py-3 border-b ${getBorderClass()} flex-shrink-0`}>
                         {/* Logo */}
-                        <img src={BRAND_LOGO_DATA_URI} alt="ReadFast" className="w-6 h-6 rounded object-cover opacity-80" />
+                        <img src={BRAND_LOGO_DATA_URI} alt="ReadFast" className="w-6 h-6 rounded-md object-cover opacity-80" />
 
                         <div className="flex-1" />
 
@@ -304,7 +324,7 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
                                             if (article) {
                                                 const text = article.textContent || article.content;
                                                 if (id === 'rsvp') {
-                                                    setChunks(RSVPChunkingService.chunkIntoPhrases(text));
+                                                    setChunks(buildRSVPChunks(text));
                                                     setCurrentChunkIndex(0);
                                                 } else if (id === 'chunk') {
                                                     setChunkSentences(RSVPChunkingService.chunkBySentence(text));

@@ -18,6 +18,12 @@ const FONTS: { id: FontFamily; label: string; sample: string }[] = [
     { id: 'mono', label: 'Mono', sample: 'Aa' },
 ];
 
+const FONT_CLASS_MAP = {
+    sans: 'font-sans',
+    serif: 'font-serif',
+    mono: 'font-mono',
+} as const;
+
 const THEMES = [
     { id: 'light', label: 'Light', bg: 'bg-white', border: 'border-slate-200', text: 'text-slate-900' },
     { id: 'dark', label: 'Dark', bg: 'bg-slate-900', border: 'border-slate-700', text: 'text-white' },
@@ -37,7 +43,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     const chipBase = `px-3 py-1.5 rounded-lg text-xs font-medium border transition-all`;
     const chipActive = dark
         ? 'bg-white text-slate-900 border-white'
-        : 'bg-blue-50 border-blue-200 text-blue-700';
+        : 'bg-slate-100 border-slate-300 text-slate-800';
     const chipInactive = dark
         ? 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10'
         : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300';
@@ -70,7 +76,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     <div>
                         <label className={labelCls}>RSVP Style</label>
                         <div className="flex gap-2">
-                            {(['phrase', 'line'] as RSVPMode[]).map(m => (
+                            {(['word', 'phrase', 'line'] as RSVPMode[]).map(m => (
                                 <button
                                     key={m}
                                     onClick={() => onUpdateConfig({ rsvpMode: m })}
@@ -108,7 +114,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                             <button
                                 key={id}
                                 onClick={() => onUpdateConfig({ font: id })}
-                                className={`${chipBase} flex-1 ${config.font === id ? chipActive : chipInactive} font-${id}`}
+                                className={`${chipBase} flex-1 ${config.font === id ? chipActive : chipInactive} ${FONT_CLASS_MAP[id]}`}
                             >
                                 {label}
                             </button>
@@ -126,7 +132,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         step="1"
                         value={config.fontSize}
                         onChange={e => onUpdateConfig({ fontSize: Number(e.target.value) })}
-                        className="w-full h-1.5 accent-blue-500 cursor-pointer"
+                        className="w-full h-1.5 accent-slate-700 cursor-pointer"
                     />
                     <div className={`flex justify-between text-[10px] mt-1 ${dark ? 'text-white/30' : 'text-slate-400'}`}>
                         <span>14px</span><span>36px</span>
@@ -143,7 +149,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         step="0.1"
                         value={config.lineHeight}
                         onChange={e => onUpdateConfig({ lineHeight: Number(e.target.value) })}
-                        className="w-full h-1.5 accent-blue-500 cursor-pointer"
+                        className="w-full h-1.5 accent-slate-700 cursor-pointer"
                     />
                     <div className={`flex justify-between text-[10px] mt-1 ${dark ? 'text-white/30' : 'text-slate-400'}`}>
                         <span>Compact</span><span>Spacious</span>
@@ -175,7 +181,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                                 key={id}
                                 onClick={() => onUpdateConfig({ theme: id as ReaderConfig['theme'] })}
                                 className={`flex flex-col items-center gap-1.5 p-2 rounded-xl border-2 transition-all ${config.theme === id
-                                    ? 'border-blue-500'
+                                    ? 'border-slate-800'
                                     : `border-transparent hover:border-slate-200`
                                     }`}
                             >
@@ -203,7 +209,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         </span>
                         <button
                             onClick={() => onUpdateConfig({ ttsEnabled: !config.ttsEnabled })}
-                            className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${config.ttsEnabled ? 'bg-blue-600' : dark ? 'bg-white/20' : 'bg-slate-200'}`}
+                            className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${config.ttsEnabled ? 'bg-slate-900' : dark ? 'bg-white/20' : 'bg-slate-200'}`}
                         >
                             <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all shadow ${config.ttsEnabled ? 'left-6' : 'left-1'}`} />
                         </button>
@@ -242,7 +248,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                             step="0.1"
                             value={config.ttsRate}
                             onChange={e => onUpdateConfig({ ttsRate: Number(e.target.value) })}
-                            className="w-full h-1.5 accent-blue-500 cursor-pointer"
+                            className="w-full h-1.5 accent-slate-700 cursor-pointer"
                         />
                         <div className={`flex justify-between text-[10px] mt-1 ${dark ? 'text-white/30' : 'text-slate-400'}`}>
                             <span>0.5×</span><span>3×</span>

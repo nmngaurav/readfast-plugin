@@ -45,7 +45,7 @@ export const ReaderControls: React.FC<ReaderControlsProps> = ({
             {/* ── TTS strip (visible when TTS is enabled) ── */}
             {config.ttsEnabled && (
                 <div className={`flex items-center gap-3 px-5 py-2.5 border-b ${border}`}>
-                    <Volume2 className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                    <Volume2 className={`w-4 h-4 flex-shrink-0 ${dark ? 'text-white/80' : 'text-slate-700'}`} />
 
                     {/* Voice selector */}
                     <select
@@ -73,7 +73,7 @@ export const ReaderControls: React.FC<ReaderControlsProps> = ({
                             step="0.1"
                             value={config.ttsRate}
                             onChange={e => onUpdateConfig({ ttsRate: Number(e.target.value) })}
-                            className="w-20 h-1.5 accent-blue-500 cursor-pointer"
+                            className="w-20 h-1.5 accent-slate-700 cursor-pointer"
                         />
                     </div>
 
@@ -119,7 +119,7 @@ export const ReaderControls: React.FC<ReaderControlsProps> = ({
                             ? dark ? 'bg-white/5 text-white/20 cursor-not-allowed' : 'bg-slate-100 text-slate-300 cursor-not-allowed'
                             : dark
                                 ? 'bg-white text-slate-900 hover:bg-white/90 shadow-lg'
-                                : 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/25'
+                                : 'bg-slate-900 text-white hover:bg-slate-800 shadow-lg shadow-slate-900/25'
                             }`}
                         title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
                     >
@@ -139,7 +139,7 @@ export const ReaderControls: React.FC<ReaderControlsProps> = ({
                             step="25"
                             value={config.wpm}
                             onChange={e => onChangeWpm(Number(e.target.value))}
-                            className="w-full h-1.5 accent-blue-500 cursor-pointer"
+                            className="w-full h-1.5 accent-slate-700 cursor-pointer"
                         />
                         <div className={`flex justify-between w-full text-[10px] ${textMuted}`}>
                             <span>100</span>
@@ -153,7 +153,7 @@ export const ReaderControls: React.FC<ReaderControlsProps> = ({
                     <button
                         onClick={onToggleTTS}
                         className={`p-2 rounded-full transition-colors ${config.ttsEnabled
-                            ? 'text-blue-500 bg-blue-50 hover:bg-blue-100'
+                            ? 'text-slate-800 bg-slate-100 hover:bg-slate-200'
                             : `${textMuted} ${hoverBg}`
                             }`}
                         title={config.ttsEnabled ? 'TTS on – click to toggle' : 'Enable text-to-speech'}
