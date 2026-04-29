@@ -15,10 +15,11 @@ export const NORMAL_PACE = 1.0;
 export const COMMA_PAUSE = 1.5;
 export const SENTENCE_PAUSE = 2.0;
 
-export type ReaderMode = 'scroll' | 'rsvp' | 'guided';
+export type ReaderMode = 'scroll' | 'rsvp' | 'guided' | 'chunk';
 export type RSVPMode = 'phrase' | 'line' | 'word';
 export type GuidedMode = 'wordByWord' | 'sentence' | 'off';
 export type FontStyle = 'normal' | 'bionic' | 'half-bold';
+export type FontFamily = 'sans' | 'serif' | 'mono';
 
 export interface ReaderConfig {
     wpm: number;
@@ -27,15 +28,19 @@ export interface ReaderConfig {
     guidedMode: GuidedMode;
     fontStyle: FontStyle;
     theme: 'light' | 'dark' | 'sepia' | 'oled';
-    font: 'inter' | 'serif' | 'mono';
+    font: FontFamily;
     fontSize: number;
+    lineHeight: number;
     isReadingLightOn?: boolean;
+    ttsEnabled: boolean;
+    ttsRate: number;
+    ttsVoiceURI: string;
 }
 
 export interface Article {
     title: string;
-    content: string; // HTML
-    textContent: string; // Plain Text
+    content: string;
+    textContent: string;
     byline?: string;
     siteName?: string;
     url?: string;

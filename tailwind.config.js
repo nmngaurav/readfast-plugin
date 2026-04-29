@@ -5,7 +5,13 @@ export default {
         "./src/**/*.{js,ts,jsx,tsx}",
     ],
     theme: {
-        extend: {},
+        extend: {
+            fontFamily: {
+                sans: ['Inter', 'system-ui', 'sans-serif'],
+                serif: ['Merriweather', 'Georgia', 'serif'],
+                mono: ['"JetBrains Mono"', '"Courier New"', 'monospace'],
+            },
+        },
     },
     plugins: [],
 }

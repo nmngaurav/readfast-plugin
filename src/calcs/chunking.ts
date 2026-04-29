@@ -126,6 +126,14 @@ export class RSVPChunkingService {
         return /[.!?,;:]$/.test(word);
     }
 
+    /**
+     * Split text into sentence-level chunks for Chunk Reading mode.
+     * Returns an array of sentence strings, each suitable for comfortable one-at-a-time reading.
+     */
+    static chunkBySentence(text: string): string[] {
+        return this.splitIntoSentences(text.trim()).filter(s => s.trim().length > 0);
+    }
+
     private static splitIntoSentences(text: string): string[] {
         const sentences: string[] = [];
         let currentSentence = "";
