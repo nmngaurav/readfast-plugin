@@ -18,7 +18,8 @@ export const TextTransformer = {
 
                 return (
                     <span key={i}>
-                        <b>{boldPart}</b>{rest}{' '}
+                        <span style={{ fontWeight: 700 }}>{boldPart}</span>
+                        <span style={{ fontWeight: 250 }}>{rest}</span>{' '}
                     </span>
                 );
             });

@@ -319,7 +319,11 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
                                     <button
                                         key={id}
                                         onClick={() => {
-                                            setConfig(prev => ({ ...prev, mode: id }));
+                                            setConfig(prev => ({
+                                                ...prev,
+                                                mode: id,
+                                                ...(id === 'scroll' ? { fontStyle: 'bionic' } : {}),
+                                            }));
                                             setIsPlaying(false);
                                             if (article) {
                                                 const text = article.textContent || article.content;
