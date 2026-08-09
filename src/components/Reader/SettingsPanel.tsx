@@ -5,7 +5,6 @@ import type { ReaderConfig, RSVPMode, GuidedMode, FontFamily } from '../../types
 
 interface SettingsPanelProps {
     config: ReaderConfig;
-    ttsVoices: SpeechSynthesisVoice[];
     onUpdateConfig: (updates: Partial<ReaderConfig>) => void;
     onClose: () => void;
 }
@@ -33,7 +32,6 @@ const THEMES = [
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     config,
-    ttsVoices,
     onUpdateConfig,
     onClose,
 }) => {
@@ -156,6 +154,23 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     </div>
                 </div>
 
+                {/* ── Word Spacing ── */}
+                <div>
+                    <label className={labelCls}>Word Spacing — {config.wordSpacing.toFixed(2)}em</label>
+                    <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={config.wordSpacing}
+                        onChange={e => onUpdateConfig({ wordSpacing: Number(e.target.value) })}
+                        className="w-full h-1.5 accent-slate-700 cursor-pointer"
+                    />
+                    <div className={`flex justify-between text-[10px] mt-1 ${dark ? 'text-white/30' : 'text-slate-400'}`}>
+                        <span>Normal</span><span>Wide</span>
+                    </div>
+                </div>
+
                 {/* ── Text Style ── */}
                 <div>
                     <label className={labelCls}>Text Style</label>
@@ -195,64 +210,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                                 </span>
                             </button>
                         ))}
-                    </div>
-                </div>
-
-                {/* ── Text-to-Speech ── */}
-                <div className={`pt-3 border-t ${dark ? 'border-white/10' : 'border-slate-100'}`}>
-                    <label className={labelCls}>Text to Speech</label>
-
-                    {/* TTS toggle */}
-                    <div className="flex items-center justify-between mb-3">
-                        <span className={`text-xs ${dark ? 'text-white/60' : 'text-slate-600'}`}>
-                            Enable TTS
-                        </span>
-                        <button
-                            onClick={() => onUpdateConfig({ ttsEnabled: !config.ttsEnabled })}
-                            className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${config.ttsEnabled ? 'bg-slate-900' : dark ? 'bg-white/20' : 'bg-slate-200'}`}
-                        >
-                            <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all shadow ${config.ttsEnabled ? 'left-6' : 'left-1'}`} />
-                        </button>
-                    </div>
-
-                    {/* Voice selector */}
-                    {ttsVoices.length > 0 && (
-                        <div className="mb-3">
-                            <span className={`text-[11px] block mb-1.5 ${dark ? 'text-white/40' : 'text-slate-400'}`}>Voice</span>
-                            <select
-                                value={config.ttsVoiceURI}
-                                onChange={e => onUpdateConfig({ ttsVoiceURI: e.target.value })}
-                                className={`w-full text-xs px-3 py-2 rounded-lg border outline-none transition-colors cursor-pointer ${dark
-                                    ? 'bg-white/5 border-white/10 text-white/80'
-                                    : 'bg-slate-50 border-slate-200 text-slate-700'
-                                    }`}
-                            >
-                                {ttsVoices.map(v => (
-                                    <option key={v.voiceURI} value={v.voiceURI}>
-                                        {v.name} ({v.lang})
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-
-                    {/* TTS rate */}
-                    <div>
-                        <span className={`text-[11px] block mb-1.5 ${dark ? 'text-white/40' : 'text-slate-400'}`}>
-                            Speed — {config.ttsRate.toFixed(1)}×
-                        </span>
-                        <input
-                            type="range"
-                            min="0.5"
-                            max="3"
-                            step="0.1"
-                            value={config.ttsRate}
-                            onChange={e => onUpdateConfig({ ttsRate: Number(e.target.value) })}
-                            className="w-full h-1.5 accent-slate-700 cursor-pointer"
-                        />
-                        <div className={`flex justify-between text-[10px] mt-1 ${dark ? 'text-white/30' : 'text-slate-400'}`}>
-                            <span>0.5×</span><span>3×</span>
-                        </div>
                     </div>
                 </div>
 

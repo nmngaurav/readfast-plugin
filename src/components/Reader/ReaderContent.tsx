@@ -14,6 +14,8 @@ interface ReaderContentProps {
     currentSentenceIdx: number;
     onPrevSentence: () => void;
     onNextSentence: () => void;
+    onTogglePlay: () => void;
+    canTogglePlay: boolean;
 }
 
 const isDark = (theme: string) => theme === 'dark' || theme === 'oled';
@@ -28,6 +30,8 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
     currentSentenceIdx,
     onPrevSentence,
     onNextSentence,
+    onTogglePlay,
+    canTogglePlay,
 }) => {
     const dark = isDark(config.theme);
     const guidedContainerRef = useRef<HTMLDivElement | null>(null);
@@ -65,29 +69,42 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
                     ? (charPosition / article.textContent.length) * 100
                     : 0;
 
-    const progressBar = (
-        <div className={`h-0.5 w-full ${dark ? 'bg-white/10' : 'bg-slate-100'}`}>
-            <motion.div
-                className={`h-full ${dark ? 'bg-white/80' : 'bg-slate-800'}`}
-                animate={{ width: `${progress}%` }}
-                transition={{ ease: 'linear', duration: 0.15 }}
-            />
-        </div>
-    );
+    const wordSpacingStyle = { wordSpacing: `${config.wordSpacing}em` };
 
     // ── RSVP View ──
     if (config.mode === 'rsvp') {
         const currentChunk = chunks[currentChunkIndex];
         return (
             <div className="flex-1 flex flex-col overflow-hidden">
-                {progressBar}
-                <div className="flex-1 flex items-center justify-center px-8">
-                    <div className="w-full max-w-3xl text-center">
+                <div className="px-8 pt-3">
+                    <div className="flex items-center gap-3">
+                        <div className={`h-0.5 flex-1 ${dark ? 'bg-white/10' : 'bg-slate-100'}`}>
+                            <motion.div
+                                className={`h-full ${dark ? 'bg-white/80' : 'bg-slate-800'}`}
+                                animate={{ width: `${progress}%` }}
+                                transition={{ ease: 'linear', duration: 0.15 }}
+                            />
+                        </div>
+                        <div className={`text-sm font-semibold tabular-nums ${dark ? 'text-white/50' : 'text-slate-500'}`}>
+                            {Math.round(progress)}%
+                        </div>
+                    </div>
+                </div>
+                <div
+                    className={`flex-1 flex items-center justify-center px-8 ${canTogglePlay ? 'cursor-pointer' : ''}`}
+                    onClick={() => {
+                        if (canTogglePlay) onTogglePlay();
+                    }}
+                    title={canTogglePlay ? 'Play/Pause' : undefined}
+                >
+                    <div className="w-full max-w-3xl text-center relative">
                         {/* ORP focal guide */}
-                        <div className={`text-[11px] font-medium mb-3 tracking-widest uppercase ${dark ? 'text-white/20' : 'text-slate-300'}`}>
+                        <div className={`absolute left-1/2 -translate-x-1/2 -top-16 text-[11px] font-medium tracking-widest uppercase ${dark ? 'text-white/20' : 'text-slate-300'}`}>
                             Focus here
                         </div>
-                        <div className={`w-px h-6 mx-auto mb-2 ${dark ? 'bg-red-400/60' : 'bg-red-400/50'}`} />
+                        <div className={`absolute left-1/2 -translate-x-1/2 -top-9 text-base ${dark ? 'text-red-400/70' : 'text-red-500/60'}`}>
+                            ↓
+                        </div>
 
                         <AnimatePresence mode="wait">
                             <motion.h1
@@ -97,15 +114,11 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
                                 exit={{ opacity: 0, y: -8 }}
                                 transition={{ duration: 0.08 }}
                                 className="font-bold tracking-tight leading-tight"
-                                style={{ fontSize: Math.max(config.fontSize * 2.2, 48) }}
+                                style={{ fontSize: Math.max(config.fontSize * 2.2, 48), ...wordSpacingStyle }}
                             >
                                 {currentChunk?.text || (chunks.length === 0 ? 'Loading…' : 'Done')}
                             </motion.h1>
                         </AnimatePresence>
-
-                        <div className={`text-xs mt-6 ${dark ? 'text-white/30' : 'text-slate-400'}`}>
-                            {Math.round(progress)}% · {config.wpm} WPM
-                        </div>
                     </div>
                 </div>
             </div>
@@ -121,7 +134,13 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
 
         return (
             <div className="flex-1 flex flex-col overflow-hidden">
-                {progressBar}
+                <div className={`h-0.5 w-full ${dark ? 'bg-white/10' : 'bg-slate-100'}`}>
+                    <motion.div
+                        className={`h-full ${dark ? 'bg-white/80' : 'bg-slate-800'}`}
+                        animate={{ width: `${progress}%` }}
+                        transition={{ ease: 'linear', duration: 0.15 }}
+                    />
+                </div>
                 <div className="flex-1 flex flex-col items-center justify-center px-8 py-8 gap-6">
                     {/* Counter */}
                     <div className={`text-xs font-medium tracking-widest uppercase ${dark ? 'text-white/30' : 'text-slate-400'}`}>
@@ -138,11 +157,14 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 1.02 }}
                             transition={{ duration: 0.15 }}
-                            className="max-w-2xl w-full text-center max-h-[46vh] overflow-y-auto px-2"
+                            className={`max-w-2xl w-full text-center max-h-[46vh] overflow-y-auto px-2 ${canTogglePlay ? 'cursor-pointer' : ''}`}
+                            onClick={() => {
+                                if (canTogglePlay) onTogglePlay();
+                            }}
                         >
                             <p
                                 className="font-medium leading-relaxed"
-                                style={{ fontSize: Math.min(config.fontSize * 1.2, 42) }}
+                                style={{ fontSize: Math.min(config.fontSize * 1.2, 42), ...wordSpacingStyle }}
                             >
                                 {TextTransformer.transform(sentence, config.fontStyle)}
                             </p>
@@ -153,6 +175,7 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
                     {nextSentence && (
                         <p
                             className={`max-w-xl text-center text-sm leading-relaxed transition-opacity duration-300 ${dark ? 'text-white/20' : 'text-slate-300'}`}
+                            style={wordSpacingStyle}
                         >
                             {nextSentence.length > 120 ? nextSentence.slice(0, 120) + '…' : nextSentence}
                         </p>
@@ -198,7 +221,7 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
                 <div className="max-w-2xl mx-auto px-8 py-10">
                     <div
                         className={`leading-relaxed ${dark ? 'text-white/80' : 'text-slate-700'}`}
-                        style={{ fontSize: config.fontSize, lineHeight: config.lineHeight }}
+                        style={{ fontSize: config.fontSize, lineHeight: config.lineHeight, ...wordSpacingStyle }}
                     >
                         {article?.textContent.split('\n\n').filter(p => p.trim()).map((para, i) => (
                             <p key={i} className="mb-5">
@@ -214,12 +237,21 @@ export const ReaderContent: React.FC<ReaderContentProps> = ({
     // ── Guided Reading View ──
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
-            {progressBar}
+            <div className={`h-0.5 w-full ${dark ? 'bg-white/10' : 'bg-slate-100'}`}>
+                <motion.div
+                    className={`h-full ${dark ? 'bg-white/80' : 'bg-slate-800'}`}
+                    animate={{ width: `${progress}%` }}
+                    transition={{ ease: 'linear', duration: 0.15 }}
+                />
+            </div>
             <div ref={guidedContainerRef} className="flex-1 overflow-y-auto">
                 <div className="max-w-2xl mx-auto px-8 py-10">
                     <p
-                        className="leading-relaxed whitespace-pre-wrap"
-                        style={{ fontSize: config.fontSize, lineHeight: config.lineHeight }}
+                        className={`leading-relaxed whitespace-pre-wrap ${canTogglePlay ? 'cursor-pointer' : ''}`}
+                        style={{ fontSize: config.fontSize, lineHeight: config.lineHeight, ...wordSpacingStyle }}
+                        onClick={() => {
+                            if (canTogglePlay) onTogglePlay();
+                        }}
                     >
                         <span className={dark ? 'text-white' : 'text-slate-900'}>
                             {TextTransformer.transform(

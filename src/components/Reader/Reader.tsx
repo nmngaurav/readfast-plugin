@@ -21,8 +21,8 @@ interface ReaderProps {
 const MODE_TABS: { id: ReaderMode; label: string; Icon: React.FC<{ className?: string }> }[] = [
     { id: 'rsvp', label: 'RSVP', Icon: Zap },
     { id: 'guided', label: 'Guided', Icon: BookOpen },
-    { id: 'scroll', label: 'Scroll', Icon: AlignJustify },
     { id: 'chunk', label: 'Chunk', Icon: Layers },
+    { id: 'scroll', label: 'Scroll', Icon: AlignJustify },
 ];
 
 const FONT_CLASS_MAP = {
@@ -30,6 +30,64 @@ const FONT_CLASS_MAP = {
     serif: 'font-serif',
     mono: 'font-mono',
 } as const;
+
+interface ChunkCharRange {
+    start: number;
+    end: number;
+}
+
+const getArticleText = (article: Article | null): string => article?.textContent || article?.content || '';
+
+const buildChunkCharRanges = (text: string, chunks: RSVPChunk[]): ChunkCharRange[] => {
+    if (!text || chunks.length === 0) return [];
+
+    const tokenMatches = Array.from(text.matchAll(/\S+/g));
+    if (tokenMatches.length === 0) return [];
+
+    const ranges: ChunkCharRange[] = [];
+    let tokenCursor = 0;
+
+    for (const chunk of chunks) {
+        const chunkWordCount = Math.max(1, chunk.wordCount || chunk.text.split(/\s+/).filter(Boolean).length);
+        const startToken = tokenMatches[tokenCursor];
+        const endToken = tokenMatches[Math.min(tokenCursor + chunkWordCount - 1, tokenMatches.length - 1)];
+        if (!startToken || !endToken || startToken.index === undefined || endToken.index === undefined) break;
+
+        ranges.push({
+            start: startToken.index,
+            end: endToken.index + endToken[0].length,
+        });
+
+        tokenCursor += chunkWordCount;
+        if (tokenCursor >= tokenMatches.length) break;
+    }
+
+    return ranges;
+};
+
+const getChunkIndexForChar = (charIndex: number, ranges: ChunkCharRange[]): number => {
+    if (ranges.length === 0) return 0;
+    if (charIndex <= ranges[0].start) return 0;
+
+    let left = 0;
+    let right = ranges.length - 1;
+    let result = ranges.length - 1;
+
+    while (left <= right) {
+        const mid = Math.floor((left + right) / 2);
+        const range = ranges[mid];
+        if (charIndex < range.start) {
+            result = mid;
+            right = mid - 1;
+        } else if (charIndex >= range.end) {
+            left = mid + 1;
+        } else {
+            return mid;
+        }
+    }
+
+    return Math.min(result, ranges.length - 1);
+};
 
 export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initialConfig }) => {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -46,6 +104,7 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
         font: 'sans',
         fontSize: 24,
         lineHeight: 1.7,
+        wordSpacing: 0,
         ttsEnabled: false,
         ttsRate: 1.0,
         ttsVoiceURI: '',
@@ -66,7 +125,9 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
     // TTS state
     const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
     const [ttsPlaying, setTtsPlaying] = useState(false);
+    const [ttsBoundarySyncActive, setTtsBoundarySyncActive] = useState(false);
     const ttsUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+    const rsvpChunkRangesRef = useRef<ChunkCharRange[]>([]);
 
     // ── TTS: load voices ──
     useEffect(() => {
@@ -98,19 +159,36 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
     const startTTS = useCallback(() => {
         if (!article) return;
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(article.textContent);
+        setTtsBoundarySyncActive(false);
+        const text = getArticleText(article);
+        const utterance = new SpeechSynthesisUtterance(text);
         utterance.rate = config.ttsRate;
         if (config.ttsVoiceURI) {
             const voice = ttsVoices.find(v => v.voiceURI === config.ttsVoiceURI);
             if (voice) utterance.voice = voice;
         }
         utterance.onstart = () => setTtsPlaying(true);
-        utterance.onend = () => setTtsPlaying(false);
+        utterance.onboundary = (event: SpeechSynthesisEvent) => {
+            if (typeof event.charIndex !== 'number' || event.charIndex < 0) return;
+            if (config.mode !== 'rsvp' || chunks.length === 0) return;
+
+            setTtsBoundarySyncActive(true);
+            const nextChunkIdx = getChunkIndexForChar(event.charIndex, rsvpChunkRangesRef.current);
+            setCurrentChunkIndex(nextChunkIdx);
+        };
+        utterance.onend = () => {
+            setTtsPlaying(false);
+            setTtsBoundarySyncActive(false);
+            if (config.mode === 'rsvp' && chunks.length > 0) {
+                setCurrentChunkIndex(chunks.length - 1);
+                setIsPlaying(false);
+            }
+        };
         utterance.onpause = () => setTtsPlaying(false);
         utterance.onresume = () => setTtsPlaying(true);
         ttsUtteranceRef.current = utterance;
         window.speechSynthesis.speak(utterance);
-    }, [article, config.ttsRate, config.ttsVoiceURI, ttsVoices]);
+    }, [article, config.ttsRate, config.ttsVoiceURI, config.mode, ttsVoices, chunks.length]);
 
     const toggleTTS = useCallback(() => {
         if (!config.ttsEnabled) {
@@ -128,8 +206,12 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
     const stopTTS = useCallback(() => {
         window.speechSynthesis.cancel();
         setTtsPlaying(false);
+        setTtsBoundarySyncActive(false);
         setConfig(prev => ({ ...prev, ttsEnabled: false }));
     }, []);
+    // Keep TTS internals wired but hidden from the current UI iteration.
+    void toggleTTS;
+    void stopTTS;
 
     const buildRSVPChunks = useCallback((text: string) => {
         if (config.rsvpMode === 'line') {
@@ -167,13 +249,13 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
         } else {
             setCharPosition(0);
         }
-        setIsPlaying(mode !== 'scroll');
+        setIsPlaying(false);
     };
 
     // Re-prepare when mode or RSVP style changes
     useEffect(() => {
         if (!article || !isOpen) return;
-        const text = article.textContent || article.content;
+        const text = getArticleText(article);
         if (config.mode === 'rsvp') {
             setChunks(buildRSVPChunks(text));
             setCurrentChunkIndex(0);
@@ -185,10 +267,20 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
         }
     }, [config.mode, config.rsvpMode, config.fontSize, article, isOpen, buildRSVPChunks]);
 
+    // Build char-range map used to sync RSVP display with live TTS boundary events.
+    useEffect(() => {
+        if (!article || config.mode !== 'rsvp' || chunks.length === 0) {
+            rsvpChunkRangesRef.current = [];
+            return;
+        }
+        rsvpChunkRangesRef.current = buildChunkCharRanges(getArticleText(article), chunks);
+    }, [article, config.mode, chunks]);
+
     // ── RSVP timer ──
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout>;
-        if (config.mode === 'rsvp' && isPlaying && currentChunkIndex < chunks.length) {
+        const ttsIsDrivingRsvp = config.mode === 'rsvp' && config.ttsEnabled && ttsPlaying && ttsBoundarySyncActive;
+        if (config.mode === 'rsvp' && isPlaying && currentChunkIndex < chunks.length && !ttsIsDrivingRsvp) {
             const chunk = chunks[currentChunkIndex];
             const delay = TimingEngine.calculateDisplayTime(chunk, config.wpm, config.rsvpMode);
             timer = setTimeout(() => setCurrentChunkIndex(prev => prev + 1), delay);
@@ -196,7 +288,7 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
             setIsPlaying(false);
         }
         return () => clearTimeout(timer);
-    }, [isPlaying, currentChunkIndex, chunks, config.wpm, config.mode, config.rsvpMode]);
+    }, [isPlaying, currentChunkIndex, chunks, config.wpm, config.mode, config.rsvpMode, config.ttsEnabled, ttsPlaying, ttsBoundarySyncActive]);
 
     // ── Guided reading timer ──
     useEffect(() => {
@@ -280,7 +372,7 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
         setCurrentChunkIndex(0);
         setCharPosition(0);
         setCurrentSentenceIdx(0);
-        if (config.mode !== 'scroll') setIsPlaying(true);
+        setIsPlaying(false);
     };
 
     const handleChangeWpm = async (wpm: number) => {
@@ -336,7 +428,6 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
                                                 } else if (id === 'guided') {
                                                     setCharPosition(0);
                                                 }
-                                                if (id !== 'scroll') setTimeout(() => setIsPlaying(true), 50);
                                             }
                                         }}
                                         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${isActive
@@ -380,21 +471,18 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
                         currentSentenceIdx={currentSentenceIdx}
                         onPrevSentence={() => setCurrentSentenceIdx(p => Math.max(p - 1, 0))}
                         onNextSentence={() => setCurrentSentenceIdx(p => Math.min(p + 1, chunkSentences.length - 1))}
+                        onTogglePlay={() => setIsPlaying(p => !p)}
+                        canTogglePlay={config.mode !== 'scroll'}
                     />
 
                     {/* ── Controls ── */}
                     <ReaderControls
                         isPlaying={isPlaying}
                         config={config}
-                        ttsVoices={ttsVoices}
-                        ttsPlaying={ttsPlaying}
                         onTogglePlay={() => setIsPlaying(p => !p)}
                         onRestart={handleRestart}
                         onChangeWpm={handleChangeWpm}
                         onToggleSettings={() => setShowSettings(p => !p)}
-                        onToggleTTS={toggleTTS}
-                        onStopTTS={stopTTS}
-                        onUpdateConfig={updates => setConfig(prev => ({ ...prev, ...updates }))}
                     />
 
                     {/* ── Settings Panel ── */}
@@ -402,7 +490,6 @@ export const Reader: React.FC<ReaderProps> = ({ article, isOpen, onClose, initia
                         {showSettings && (
                             <SettingsPanel
                                 config={config}
-                                ttsVoices={ttsVoices}
                                 onUpdateConfig={updates => setConfig(prev => ({ ...prev, ...updates }))}
                                 onClose={() => setShowSettings(false)}
                             />

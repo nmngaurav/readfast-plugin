@@ -31,6 +31,7 @@ export interface ReaderConfig {
     font: FontFamily;
     fontSize: number;
     lineHeight: number;
+    wordSpacing: number;
     isReadingLightOn?: boolean;
     ttsEnabled: boolean;
     ttsRate: number;
